@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b35">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>SKY RENT MANAGER</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#172522;--muted:#687772;--green:#176b55;--line:#e1e9e5;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#173b35;color:white;padding:20px 16px 17px}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;color:#d5e7df;font-size:13px}
+main{max-width:900px;margin:auto;padding:14px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat,.panel,.room{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:4px}
+h2{font-size:18px;margin:20px 0 10px}.rooms{display:grid;gap:10px}.roomtop{display:flex;justify-content:space-between;gap:8px;align-items:center}.room h3{margin:0;font-size:17px}.muted{color:var(--muted);font-size:13px}.amount{font-weight:700}.pill{font-size:12px;border-radius:30px;padding:4px 9px;background:#fff1d6;color:#875300}.pill.ok{background:#e3f5eb;color:#176b45}
+button{border:0;border-radius:10px;background:var(--green);color:white;padding:11px 14px;font-weight:650;font-size:14px;cursor:pointer}button.secondary{background:#e8f0ed;color:#17483d}button.danger{background:#fff0ef;color:var(--red)}button.small{padding:8px 10px;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tabs{display:flex;gap:8px;overflow:auto;margin:14px 0}.tabs button{white-space:nowrap}.tabs button.active{background:#173b35}
+label{display:block;font-size:13px;color:#44544e;margin:10px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #cfdad5;border-radius:9px;background:white;font:inherit;color:var(--ink)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}.history{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.entry{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.entry:last-child{border:0}.notice{background:#eef6f2;border-radius:10px;padding:10px;color:#35584b;font-size:13px;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}.rooms{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🏠 SKY RENT MANAGER</h1><p>5 Rooms · अलग-अलग किराया तारीख · पुराना बकाया · मनचाहा payment allocation</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>कुल कमरे</small><strong id="sRooms">5</strong></div>
+ <div class="stat"><small>मासिक कुल किराया</small><strong id="sRent">₹0</strong></div>
+ <div class="stat"><small>कुल बकाया</small><strong id="sDue">₹0</strong></div>
+ <div class="stat"><small>कुल प्राप्त भुगतान</small><strong id="sPaid">₹0</strong></div>
+</section>
+<div class="tabs">
+ <button class="active" data-tab="rooms">कमरों का हिसाब</button>
+ <button class="secondary" data-tab="add">भुगतान जोड़ें</button>
+ <button class="secondary" data-tab="backup">Backup / Restore</button>
+</div>
+<section id="roomsTab">
+ <div class="roomtop"><h2>किरायेदार और कमरे</h2><button class="small" id="addRoom">+ कमरा जोड़ें</button></div>
+ <div class="rooms" id="roomList"></div>
+</section>
+<section id="addTab" class="hidden">
+ <h2>नया भुगतान दर्ज करें</h2>
+ <div class="panel">
+  <label>कमरा चुनें</label><select id="payRoom"></select>
+  <div class="grid2"><div><label>भुगतान की तारीख</label><input id="payDate" type="date"></div><div><label>मिली रकम (₹)</label><input id="payAmount" type="number" min="1" step="1" placeholder="जैसे 2000"></div></div>
+  <label>यह पैसा किस महीने/किराये में जमा करना है?</label><select id="payCycle"></select>
+  <label>नोट (वैकल्पिक)</label><input id="payNote" placeholder="जैसे नकद / UPI">
+  <div class="notice">तुम खुद चुन सकते हो कि भुगतान पुराने बकाये या किसी खास महीने में लगे। एक payment को कई महीनों में बाँटना हो तो अलग-अलग entries जोड़ो।</div>
+  <div class="actions"><button id="savePayment">भुगतान सेव करें</button></div>
+ </div>
+</section>
+<section id="backupTab" class="hidden">
+ <h2>डेटा सुरक्षित रखें</h2><div class="panel">
+ <p class="muted">डेटा इसी ब्राउज़र/डिवाइस में सेव होता है। फोन बदलने या ब्राउज़र डेटा साफ करने से पहले Backup डाउनलोड कर लें।</p>
+ <div class="actions"><button id="export">Backup डाउनलोड करें</button><button class="secondary" id="importBtn">Backup Restore करें</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+ <div class="actions"><button class="danger" id="reset">सारा डेटा मिटाएँ</button></div>
+ </div>
+</section>
+</main><footer>SKY RENT MANAGER · अपना हिसाब, अपने नियंत्रण में</footer>
+<script>
+const KEY='sky_rent_manager_v1';
+const today=()=>new Date().toISOString().slice(0,10);
+let data;
+function seed(){return {rooms:Array.from({length:5},(_,i)=>({id:'r'+(i+1),name:'Room '+(i+1),tenant:'',rent:0,startDay:1,oldDue:0,payments:[]}))}}
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY));return x&&Array.isArray(x.rooms)?x:seed()}catch{return seed()}}
+data=load();
+const ₹=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function cycleLabel(y,m){return new Date(y,m-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
+function cycles(room){let out=[],d=new Date();let start=new Date(d.getFullYear(),d.getMonth()-12,1);for(let i=0;i<24;i++){let x=new Date(start.getFullYear(),start.getMonth()+i,1);out.push({key:x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),label:cycleLabel(x.getFullYear(),x.getMonth()+1)+' (due '+room.startDay+' तारीख)'})}return out}
+function due(room){return Math.max(0,Number(room.oldDue||0)+room.payments.reduce((s,p)=>s+Number(p.charge||0)-Number(p.amount||0),0))}
+function totalPaid(room){return room.payments.reduce((s,p)=>s+Number(p.amount||0),0)}
+function render(){
+ document.getElementById('sRooms').textContent=data.rooms.length;
+ document.getElementById('sRent').textContent=₹(data.rooms.reduce((s,r)=>s+Number(r.rent||0),0));
+ document.getElementById('sDue').textContent=₹(data.rooms.reduce((s,r)=>s+due(r),0));
+ document.getElementById('sPaid').textContent=₹(data.rooms.reduce((s,r)=>s+totalPaid(r),0));
+ document.getElementById('roomList').innerHTML=data.rooms.map(r=>`<article class="room">
+ <div class="roomtop"><h3>${esc(r.name)}</h3><span class="pill ${due(r)===0?'ok':''}">${due(r)===0?'बकाया नहीं':'बकाया'}</span></div>
+ <div class="muted">${esc(r.tenant||'किरायेदार का नाम नहीं')} · हर महीने ${r.startDay} तारीख से</div>
+ <p>मासिक किराया: <span class="amount">${₹(r.rent)}</span></p>
+ <p>पुराना बकाया: ${₹(r.oldDue)} · कुल भुगतान: ${₹(totalPaid(r))}</p>
+ <p class="amount">अभी कुल बकाया: ${₹(due(r))}</p>
+ <div class="actions"><button class="small" onclick="editRoom('${r.id}')">कमरा Edit</button><button class="small secondary" onclick="quickPay('${r.id}')">भुगतान जोड़ें</button><button class="small secondary" onclick="showHistory('${r.id}')">इतिहास</button></div>
+ <div id="hist-${r.id}" class="history hidden"></div></article>`).join('');
+ let sel=document.getElementById('payRoom'),old=sel.value;sel.innerHTML=data.rooms.map(r=>`<option value="${r.id}">${esc(r.name)} — ${esc(r.tenant||'नाम नहीं')}</option>`).join('');if(data.rooms.some(r=>r.id===old))sel.value=old;fillCycles();
+}
+function fillCycles(){let r=data.rooms.find(x=>x.id===document.getElementById('payRoom').value)||data.rooms[0];let s=document.getElementById('payCycle');if(!r)return;s.innerHTML=`<option value="old">पुराना बकाया</option>`+cycles(r).map(c=>`<option value="${c.key}">${c.label}</option>`).join('')}
+function editRoom(id){let r=data.rooms.find(x=>x.id===id);let name=prompt('कमरे का नाम:',r.name);if(name===null)return;let tenant=prompt('किरायेदार का नाम:',r.tenant);if(tenant===null)return;let rent=prompt('मासिक किराया (₹):',r.rent);if(rent===null)return;let day=prompt('हर महीने किराया शुरू होने की तारीख (1-28):',r.startDay);if(day===null)return;let old=prompt('पहले से कुल बकाया (₹):',r.oldDue);if(old===null)return;r.name=name.trim()||r.name;r.tenant=tenant.trim();r.rent=Math.max(0,+rent||0);r.startDay=Math.min(28,Math.max(1,+day||1));r.oldDue=Math.max(0,+old||0);save()}
+function quickPay(id){document.querySelector('[data-tab="add"]').click();document.getElementById('payRoom').value=id;fillCycles()}
+function showHistory(id){let r=data.rooms.find(x=>x.id===id),el=document.getElementById('hist-'+id);el.classList.toggle('hidden');el.innerHTML='<strong>Payment history</strong>'+ (r.payments.length?r.payments.slice().reverse().map(p=>`<div class="entry"><div><b>${₹(p.amount)}</b><div class="muted">${esc(p.date)} · ${esc(p.allocation)} · ${esc(p.note||'')}</div></div><button class="small danger" onclick="deletePayment('${id}','${p.id}')">हटाएँ</button></div>`).join(''):'<p class="muted">अभी कोई भुगतान दर्ज नहीं है।')+'<p class="muted">कुल बकाया: '+₹(due(r))+'</p>'}
+function deletePayment(rid,pid){if(!confirm('यह payment हटाना है?'))return;let r=data.rooms.find(x=>x.id===rid);r.payments=r.payments.filter(p=>p.id!==pid);save();showHistory(rid)}
+document.getElementById('payRoom').addEventListener('change',fillCycles);
+document.getElementById('savePayment').onclick=()=>{let r=data.rooms.find(x=>x.id===document.getElementById('payRoom').value),amt=+document.getElementById('payAmount').value;if(!r||!amt||amt<1){alert('कमरा और सही रकम भरें।');return}let allocation=document.getElementById('payCycle');r.payments.push({id:'p'+Date.now(),date:document.getElementById('payDate').value||today(),amount:amt,charge:0,allocation:allocation.value==='old'?'पुराना बकाया':allocation.options[allocation.selectedIndex].text,note:document.getElementById('payNote').value});if(allocation.value==='old')r.oldDue=Math.max(0,r.oldDue-amt);else {let prior=r.payments.filter(p=>p.allocation===allocation.options[allocation.selectedIndex].text).reduce((s,p)=>s+p.amount,0);let charge=Number(r.rent);r.payments[r.payments.length-1].charge=charge; if(prior>charge){alert('ध्यान दें: चुने हुए महीने में कुल जमा रकम मासिक किराये से ज्यादा हो गई है। अतिरिक्त रकम का हिसाब अलग से देख लें।')}}document.getElementById('payAmount').value='';document.getElementById('payNote').value='';save();alert('भुगतान दर्ज हो गया।')};
+document.getElementById('addRoom').onclick=()=>{let n=data.rooms.length+1;data.rooms.push({id:'r'+Date.now(),name:'Room '+n,tenant:'',rent:0,startDay:1,oldDue:0,payments:[]});save()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===b);x.classList.toggle('secondary',x!==b)});['rooms','add','backup'].forEach(t=>document.getElementById(t+'Tab').classList.toggle('hidden',b.dataset.tab!==t));});
+document.getElementById('payDate').value=today();
+document.getElementById('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sky-rent-backup.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!Array.isArray(x.rooms))throw Error();data=x;save();alert('Backup restore हो गया।')}catch{alert('यह backup file सही नहीं है।')}};rd.readAsText(f)};
+document.getElementById('reset').onclick=()=>{if(confirm('सारा rent data हमेशा के लिए मिट जाएगा। क्या जारी रखें?')){data=seed();save()}};
+render();
+</script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));}</script>
+</body></html>
